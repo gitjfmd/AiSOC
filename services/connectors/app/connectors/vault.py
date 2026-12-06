@@ -9,14 +9,29 @@ token has the right policy attached.
 
 Operationally there are two supported deployments:
 
-1. **Sidecar tail** — Vault writes audit JSON-lines to a file device,
-   a sidecar uploads each line to ``POST /v1/_/audit_ingest`` on the
-   AiSOC connectors service which buffers them in memory. This
-   connector's ``fetch_alerts()`` drains the buffer.
+1. **Sidecar tail (live)** — Vault writes audit JSON-lines to a file
+   device, a sidecar in the Vault pod posts each line to the AiSOC
+   universal-capture inbox at ``POST /v1/inbox/<token>`` on the
+   **ingest** service, and the events flow through the same
+   normalizer / lake / fusion path as every other source.
 2. **Pull** — for small / single-node Vault deployments operators set
    ``audit_log_path`` and the connector tails the file directly. We
-   keep that off the M-effort wave-2 surface; the buffer model is
-   what's plumbed in.
+   keep that off the M-effort wave-2 surface.
+
+NOTE there is no ``POST /v1/_/audit_ingest`` route. This docstring used
+to name one, and that name is where a 404 came from: the path was
+never implemented on any service (the connectors service's OpenAPI
+lists only ``/api/v1/connectors/*`` and ``/api/v1/health``), so
+anything posting to it got a bare 404. The route that exists and is
+documented is ``/v1/inbox/<token>`` on the ingest service, whose token
+carries the template the payload is projected through.
+
+The in-memory buffer below (``ingest_audit_lines``) is the older
+design: it has no HTTP route wired to it, so it stays empty and
+``fetch_alerts()`` returns nothing. The sidecar now goes to the inbox
+instead, which is why the connector's ``events_ingested`` counter reads
+zero while Vault events do arrive — they arrive as inbox events, not
+as connector events.
 
 Either way, ``test_connection()`` hits ``GET /v1/sys/health`` so a
 mis-scoped token surfaces immediately rather than at first event.

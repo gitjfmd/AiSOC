@@ -3689,7 +3689,7 @@
         "type": "secret"
       },
       {
-        "help_text": "OAuth 2.0 client ID from the Tailscale admin console. Required scope: 'audit:read'.",
+        "help_text": "OAuth 2.0 client ID from the Tailscale admin console. Required scope: 'logs:configuration:read'.",
         "label": "OAuth Client ID (optional)",
         "name": "client_id",
         "required": false,
@@ -3706,7 +3706,7 @@
     "oauth": {
       "authorize_url": "https://login.tailscale.com/admin/settings/oauth",
       "scopes": [
-        "audit:read"
+        "logs:configuration:read"
       ],
       "supported_in_hosted": false,
       "token_url": "https://api.tailscale.com/api/v2/oauth/token"
